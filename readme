@@ -67,7 +67,7 @@ venv\Scripts\activate     # Windows
 
 Instalar dependencias:
 
-pip install customtkinter requests
+pip install customtkinter requests  
 
 
 Ejecutar la aplicación:
