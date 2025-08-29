@@ -1,1 +1,124 @@
-cacac ac 
+📊 Sistema Agrícola - AgricolaApp
+
+AgricolaApp es una aplicación de escritorio desarrollada en Python con CustomTkinter, diseñada para gestionar registros agrícolas de manera visual e interactiva. Permite agregar, editar, eliminar y visualizar información de cultivos, lotes, insumos y costos asociados.
+
+🛠 Tecnologías utilizadas
+
+Python 3.9+
+
+CustomTkinter: Interfaz moderna y personalizable sobre Tkinter.
+
+Tkinter: Librería estándar de Python para GUIs.
+
+Requests: Para comunicarse con la API REST que gestiona los registros.
+
+API REST: https://yeifercarbonato.pythonanywhere.com/registros
+
+⚡ Características
+
+Vista de registros en tabla con scroll
+
+Tabla dinámica con encabezados: ID, Fecha, Cultivo, Lote, Nombre Comercial, Ingrediente Activo, Dosis, Etapa, Mano de obra, Costo, Observaciones, Recetado por.
+
+Alternancia de colores en las filas para mayor claridad visual.
+
+Scroll vertical y horizontal para grandes cantidades de datos.
+
+Agregar registros
+
+Formulario completo para ingresar nuevos registros agrícolas.
+
+Validación de campos numéricos (costo, mano de obra).
+
+Editar registros
+
+Modificación de cualquier registro existente desde la misma interfaz.
+
+Eliminar registros
+
+Confirmación antes de borrar.
+
+Actualización automática de la tabla tras eliminación.
+
+Cálculo automático de total de gastos
+
+Suma de mano de obra + costo para todos los registros y despliegue en el pie de la aplicación.
+
+Interfaz moderna y configurable
+
+Tema oscuro por defecto.
+
+Botones y colores personalizables.
+
+📦 Instalación
+
+Clonar o descargar el repositorio:
+
+git clone <URL_DEL_REPOSITORIO>
+cd agricolaapp
+
+
+Crear un entorno virtual (opcional pero recomendado):
+
+python -m venv venv
+source venv/bin/activate  # Linux/Mac
+venv\Scripts\activate     # Windows
+
+
+Instalar dependencias:
+
+pip install customtkinter requests
+
+
+Ejecutar la aplicación:
+
+python agricola_app.py
+
+🌐 Configuración de la API
+
+La aplicación se conecta a una API REST para manejar los registros:
+
+URL base: 
+
+Métodos disponibles:
+
+GET /registros → Obtener todos los registros.
+
+POST /registros → Crear un nuevo registro.
+
+PUT /registros/<id> → Actualizar un registro existente.
+
+DELETE /registros/<id> → Eliminar un registro.
+
+Nota: Asegúrate de que la API esté activa y accesible antes de usar la aplicación.
+
+🖥 Uso
+
+Refrescar tabla: Botón 🔄 en la barra superior.
+
+Agregar registro: Botón ➕ en el pie de la aplicación.
+
+Editar registro: Botón ✏ en cada fila.
+
+Eliminar registro: Botón 🗑 en cada fila.
+
+📝 Estructura del proyecto
+AgricolaApp/
+├── agricola_app.py      # Archivo principal con la GUI
+├── README.md            # Documentación del proyecto
+└── requirements.txt     # Dependencias del proyecto (opcional)
+
+🎨 Personalización
+
+Puedes cambiar la apariencia de la aplicación:
+
+ctk.set_appearance_mode("dark")   # Modos: "dark", "light", "system"
+ctk.set_default_color_theme("green")  # Temas: "blue", "green", "dark-blue"
+
+⚠️ Notas importantes
+
+Los campos mano_obra y costo se manejan como números flotantes.
+
+La aplicación depende de la disponibilidad de la API.
+
+Las filas se alternan en color para mejorar la legibilidad.
