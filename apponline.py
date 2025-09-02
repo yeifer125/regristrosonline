@@ -13,7 +13,10 @@ class AgricolaApp(ctk.CTk):
         super().__init__()
         self.title("📊 Sistema Agrícola")
         self.geometry("1300x700")
-        self.selected_record = None  # Registro seleccionado en la tabla
+
+        self.selected_record = None        # Registro seleccionado
+        self.selected_row_frame = None     # Frame de fila seleccionada
+        self.previous_row_color = None     # Guardar color original de fila
 
         # ===== Barra Superior =====
         top_frame = ctk.CTkFrame(self, corner_radius=0)
@@ -121,18 +124,30 @@ class AgricolaApp(ctk.CTk):
                     lbl.grid(row=0, column=col, padx=2, pady=2, sticky="w")
 
                 # Click para seleccionar fila
-                row_frame.bind("<Button-1>", lambda e, reg=r: self.seleccionar(reg))
+                row_frame.bind("<Button-1>", lambda e, reg=r, rf=row_frame: self.seleccionar(reg, rf))
                 for child in row_frame.winfo_children():
-                    child.bind("<Button-1>", lambda e, reg=r: self.seleccionar(reg))
+                    child.bind("<Button-1>", lambda e, reg=r, rf=row_frame: self.seleccionar(reg, rf))
 
             self.total_label.configure(text=f"💰 Total: ₡{total:,.2f}")
 
         except Exception as e:
             messagebox.showerror("Error", f"No se pudo cargar los registros:\n{e}")
 
-    def seleccionar(self, registro):
-        """Selecciona un registro y habilita botones de acción"""
+    def seleccionar(self, registro, row_frame):
+        """Selecciona un registro, resalta la fila y habilita botones"""
+        # Restaurar color de la fila previamente seleccionada
+        if self.selected_row_frame:
+            self.selected_row_frame.configure(fg_color=self.previous_row_color)
+
+        # Guardar color original de la fila actual
+        self.previous_row_color = row_frame.cget("fg_color")
+
+        # Resaltar fila actual
+        row_frame.configure(fg_color="#1a73e8")  # azul resaltado
+        self.selected_row_frame = row_frame
         self.selected_record = registro
+
+        # Habilitar botones
         self.edit_btn.configure(state="normal")
         self.delete_btn.configure(state="normal")
 
@@ -156,6 +171,8 @@ class AgricolaApp(ctk.CTk):
                 resp.raise_for_status()
                 messagebox.showinfo("Eliminado", "Registro eliminado correctamente.")
                 self.selected_record = None
+                self.selected_row_frame = None
+                self.previous_row_color = None
                 self.edit_btn.configure(state="disabled")
                 self.delete_btn.configure(state="disabled")
                 self.cargar_datos()
