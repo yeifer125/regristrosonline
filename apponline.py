@@ -12,68 +12,95 @@ class AgricolaApp(ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title("📊 Sistema Agrícola")
-        self.geometry("1200x700")
+        self.geometry("1300x700")
+        self.selected_record = None  # Registro seleccionado en la tabla
 
         # ===== Barra Superior =====
         top_frame = ctk.CTkFrame(self, corner_radius=0)
         top_frame.pack(side="top", fill="x")
+
         title_label = ctk.CTkLabel(top_frame, text="📋 Registros Agrícolas", font=("Arial", 20, "bold"))
         title_label.pack(side="left", padx=20, pady=10)
+
         refresh_button = ctk.CTkButton(top_frame, text="🔄 Refrescar", command=self.cargar_datos)
         refresh_button.pack(side="right", padx=20)
 
-        # ===== Canvas con scroll para la tabla =====
-        self.canvas_frame = ctk.CTkFrame(self)
-        self.canvas_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        # ===== Buscador =====
+        search_frame = ctk.CTkFrame(self, corner_radius=5)
+        search_frame.pack(fill="x", padx=10, pady=5)
 
-        self.canvas = tk.Canvas(self.canvas_frame, bg="#1f1f1f")
-        self.scroll_y = tk.Scrollbar(self.canvas_frame, orient="vertical", command=self.canvas.yview)
-        self.scroll_x = tk.Scrollbar(self.canvas_frame, orient="horizontal", command=self.canvas.xview)
+        ctk.CTkLabel(search_frame, text="🔍 Buscar:").pack(side="left", padx=5)
+        self.search_entry = ctk.CTkEntry(search_frame, width=300, placeholder_text="Escribe cultivo, lote, ingrediente, etc...")
+        self.search_entry.pack(side="left", padx=5)
+        search_btn = ctk.CTkButton(search_frame, text="Filtrar", command=self.cargar_datos)
+        search_btn.pack(side="left", padx=5)
 
-        self.scrollable_frame = ctk.CTkFrame(self.canvas)
-        self.scrollable_frame.bind(
-            "<Configure>",
-            lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all"))
-        )
+        # ===== Scrollable con ambos scrolls =====
+        self.table_canvas = tk.Canvas(self, bg="#1f1f1f", highlightthickness=0)
+        self.table_canvas.pack(side="top", fill="both", expand=True)
 
-        self.canvas.create_window((0, 0), window=self.scrollable_frame, anchor="nw")
-        self.canvas.configure(yscrollcommand=self.scroll_y.set, xscrollcommand=self.scroll_x.set)
+        self.v_scroll = tk.Scrollbar(self, orient="vertical", command=self.table_canvas.yview)
+        self.v_scroll.pack(side="right", fill="y")
 
-        self.canvas.pack(side="top", fill="both", expand=True)
-        self.scroll_y.pack(side="right", fill="y")
-        self.scroll_x.pack(side="bottom", fill="x")
+        self.h_scroll = tk.Scrollbar(self, orient="horizontal", command=self.table_canvas.xview)
+        self.h_scroll.pack(side="bottom", fill="x")
 
-        # ===== Encabezados de la tabla =====
+        self.table_canvas.configure(yscrollcommand=self.v_scroll.set, xscrollcommand=self.h_scroll.set)
+
+        self.table_frame = ctk.CTkFrame(self.table_canvas)
+        self.table_window = self.table_canvas.create_window((0, 0), window=self.table_frame, anchor="nw")
+
+        self.table_frame.bind("<Configure>", lambda e: self.table_canvas.configure(
+            scrollregion=self.table_canvas.bbox("all")
+        ))
+
+        # ===== Encabezados =====
         headers = ["ID", "Fecha", "Cultivo", "Lote", "Nombre Comercial", "Ingrediente Activo",
-                   "Dosis", "Etapa", "Mano de obra", "Costo", "Observaciones", "Recetado por", "Editar", "Eliminar"]
+                   "Dosis", "Etapa", "Mano de obra", "Costo", "Observaciones", "Recetado por"]
 
-        self.header_frame = ctk.CTkFrame(self.scrollable_frame, fg_color="#333333")
+        self.header_frame = ctk.CTkFrame(self.table_frame, fg_color="#333333")
         self.header_frame.pack(fill="x")
         for i, h in enumerate(headers):
             lbl = ctk.CTkLabel(self.header_frame, text=h, font=("Consolas", 12, "bold"), width=120)
             lbl.grid(row=0, column=i, padx=2, pady=2, sticky="w")
 
-        # ===== Pie de página =====
-        self.total_label = ctk.CTkLabel(self, text="💰 Total: 0", font=("Arial", 16, "bold"))
-        self.total_label.pack(side="bottom", pady=5)
-
-        # ===== Botón Agregar =====
+        # ===== Frame inferior con botones y total =====
         bottom_frame = ctk.CTkFrame(self, corner_radius=0)
-        bottom_frame.pack(side="bottom", fill="x", pady=10)
-        add_btn = ctk.CTkButton(bottom_frame, text="➕ Agregar", fg_color="green", command=self.agregar)
-        add_btn.pack(side="left", padx=10)
+        bottom_frame.pack(side="bottom", fill="x", pady=5, padx=10)
+
+        # Frame para botones (izquierda)
+        buttons_frame = ctk.CTkFrame(bottom_frame, fg_color="transparent")
+        buttons_frame.pack(side="left", anchor="w")
+
+        self.add_btn = ctk.CTkButton(buttons_frame, text="➕ Agregar", fg_color="green", command=self.agregar)
+        self.add_btn.pack(side="left", padx=5, pady=10)
+
+        self.edit_btn = ctk.CTkButton(buttons_frame, text="✏ Editar", fg_color="orange", state="disabled", command=self.editar)
+        self.edit_btn.pack(side="left", padx=5, pady=10)
+
+        self.delete_btn = ctk.CTkButton(buttons_frame, text="🗑 Eliminar", fg_color="red", state="disabled", command=self.eliminar)
+        self.delete_btn.pack(side="left", padx=5, pady=10)
+
+        # Label de total (derecha)
+        self.total_label = ctk.CTkLabel(bottom_frame, text="💰 Total: 0", font=("Arial", 16, "bold"))
+        self.total_label.pack(side="right", padx=10)
 
         self.cargar_datos()
 
     def cargar_datos(self):
         try:
             # Eliminar filas anteriores (excepto encabezados)
-            for widget in self.scrollable_frame.winfo_children()[1:]:
+            for widget in self.table_frame.winfo_children()[1:]:
                 widget.destroy()
 
             resp = requests.get(API_URL)
             resp.raise_for_status()
             data = resp.json()
+
+            # Aplicar filtro si hay texto en buscador
+            filtro = self.search_entry.get().strip().lower()
+            if filtro:
+                data = [r for r in data if any(filtro in str(v).lower() for v in r.values())]
 
             total = 0
             for i, r in enumerate(data):
@@ -81,7 +108,7 @@ class AgricolaApp(ctk.CTk):
                 total += gasto
 
                 bg_color = "#1f1f1f" if i % 2 == 0 else "#2c2c2c"
-                row_frame = ctk.CTkFrame(self.scrollable_frame, fg_color=bg_color)
+                row_frame = ctk.CTkFrame(self.table_frame, fg_color=bg_color)
                 row_frame.pack(fill="x", pady=1)
 
                 values = [r['id'], r['fecha'], r['cultivo'], r['lote'], r['nombre_comercial'],
@@ -93,31 +120,44 @@ class AgricolaApp(ctk.CTk):
                     lbl = ctk.CTkLabel(row_frame, text=val, font=("Consolas", 11), width=120, anchor="w")
                     lbl.grid(row=0, column=col, padx=2, pady=2, sticky="w")
 
-                edit_btn = ctk.CTkButton(row_frame, text="✏", fg_color="orange", width=40,
-                                         command=lambda r=r: self.editar(r))
-                edit_btn.grid(row=0, column=len(values), padx=2)
-                delete_btn = ctk.CTkButton(row_frame, text="🗑", fg_color="red", width=40,
-                                           command=lambda r=r: self.eliminar(r))
-                delete_btn.grid(row=0, column=len(values)+1, padx=2)
+                # Click para seleccionar fila
+                row_frame.bind("<Button-1>", lambda e, reg=r: self.seleccionar(reg))
+                for child in row_frame.winfo_children():
+                    child.bind("<Button-1>", lambda e, reg=r: self.seleccionar(reg))
 
             self.total_label.configure(text=f"💰 Total: ₡{total:,.2f}")
 
         except Exception as e:
             messagebox.showerror("Error", f"No se pudo cargar los registros:\n{e}")
 
+    def seleccionar(self, registro):
+        """Selecciona un registro y habilita botones de acción"""
+        self.selected_record = registro
+        self.edit_btn.configure(state="normal")
+        self.delete_btn.configure(state="normal")
+
     def agregar(self):
         self.abrir_formulario("Agregar registro")
 
-    def editar(self, registro):
-        self.abrir_formulario("Editar registro", registro)
+    def editar(self):
+        if not self.selected_record:
+            messagebox.showwarning("Atención", "Seleccione un registro para editar.")
+            return
+        self.abrir_formulario("Editar registro", self.selected_record)
 
-    def eliminar(self, registro):
-        confirmar = messagebox.askyesno("Eliminar", f"¿Seguro quieres eliminar el registro ID {registro['id']}?")
+    def eliminar(self):
+        if not self.selected_record:
+            messagebox.showwarning("Atención", "Seleccione un registro para eliminar.")
+            return
+        confirmar = messagebox.askyesno("Eliminar", f"¿Seguro quieres eliminar el registro ID {self.selected_record['id']}?")
         if confirmar:
             try:
-                resp = requests.delete(f"{API_URL}/{registro['id']}")
+                resp = requests.delete(f"{API_URL}/{self.selected_record['id']}")
                 resp.raise_for_status()
                 messagebox.showinfo("Eliminado", "Registro eliminado correctamente.")
+                self.selected_record = None
+                self.edit_btn.configure(state="disabled")
+                self.delete_btn.configure(state="disabled")
                 self.cargar_datos()
             except Exception as e:
                 messagebox.showerror("Error", f"No se pudo eliminar:\n{e}")
@@ -129,19 +169,8 @@ class AgricolaApp(ctk.CTk):
         form.transient(self)
         form.grab_set()
 
-        canvas = tk.Canvas(form)
-        scroll_y = tk.Scrollbar(form, orient="vertical", command=canvas.yview)
-        scrollable_frame = ctk.CTkFrame(canvas)
-
-        scrollable_frame.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all"))
-        )
-
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scroll_y.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        scroll_y.pack(side="right", fill="y")
+        scrollable_frame = ctk.CTkScrollableFrame(form, width=480, height=550)
+        scrollable_frame.pack(fill="both", expand=True, padx=10, pady=10)
 
         campos = {
             "fecha": "Fecha (YYYY-MM-DD)",
@@ -175,7 +204,8 @@ class AgricolaApp(ctk.CTk):
                     try:
                         val = float(val) if val else 0.0
                     except ValueError:
-                        val = 0.0
+                        messagebox.showerror("Error", f"El campo {key} debe ser numérico.")
+                        return
                 data[key] = val
 
             try:
